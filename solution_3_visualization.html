@@ -1,495 +1,543 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <title>Solution 3 — 二维前缀和可视化</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Segoe UI", "PingFang SC", sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+<meta charset="UTF-8"/>
+<title>Solution 3 — 二维前缀和可视化</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI","PingFang SC",sans-serif; background:#0f1117; color:#e0e0e0; height:100vh; overflow:hidden; }
+header { background:#1a1d27; padding:14px 28px; border-bottom:1px solid #2a2d3e; display:flex; align-items:baseline; gap:16px; }
+header h1 { font-size:1.2rem; color:#7eb8f7; }
+header p  { font-size:.8rem; color:#666; }
+main { display:flex; height:calc(100vh - 49px); }
 
-    header { background: #1a1d27; padding: 18px 32px; border-bottom: 1px solid #2a2d3e; }
-    header h1 { font-size: 1.4rem; color: #7eb8f7; }
-    header p  { font-size: .85rem; color: #888; margin-top: 4px; }
+.sidebar {
+  width:290px; min-width:260px; flex-shrink:0;
+  background:#13151f; border-right:1px solid #2a2d3e;
+  padding:16px 14px; overflow-y:auto;
+  display:flex; flex-direction:column; gap:14px;
+}
+.sidebar h2 { font-size:.78rem; color:#888; text-transform:uppercase; letter-spacing:.06em; }
+label { font-size:.8rem; color:#bbb; display:block; margin-bottom:3px; }
+input[type=number], input[type=text] {
+  width:100%; background:#1e2130; border:1px solid #3a3d50;
+  border-radius:5px; color:#e0e0e0; padding:6px 9px; font-size:.83rem; outline:none;
+}
+input:focus { border-color:#7eb8f7; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+button {
+  width:100%; padding:8px; border:none; border-radius:6px;
+  background:#2d5a9e; color:#fff; font-size:.85rem; cursor:pointer; transition:background .15s;
+}
+button:hover { background:#3a6fbf; }
+button.sec { background:#252836; color:#bbb; }
+button.sec:hover { background:#2e3145; }
+button.danger { background:#6b1c1c; }
+button.danger:hover { background:#8a2323; }
+.sep { border:none; border-top:1px solid #252836; }
+textarea {
+  width:100%; background:#1e2130; border:1px solid #3a3d50;
+  border-radius:5px; color:#e0e0e0; padding:6px 9px;
+  font-size:.78rem; font-family:monospace; resize:vertical; outline:none;
+}
+textarea:focus { border-color:#7eb8f7; }
+#msg { font-size:.78rem; color:#f09050; min-height:1em; }
+#status { font-size:.78rem; color:#60c080; min-height:1em; }
 
-    main { display: flex; gap: 0; height: calc(100vh - 61px); }
+.canvas-area {
+  flex:1; overflow:auto; padding:20px 22px;
+  display:flex; flex-direction:column; gap:22px;
+}
+.panel-row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+.panel { }
+.panel-title { font-size:.85rem; color:#7eb8f7; margin-bottom:8px; }
+.canvas-wrap {
+  background:#181b27; border:1px solid #2a2d3e; border-radius:8px;
+  padding:6px; display:inline-block; position:relative;
+}
+canvas { display:block; }
 
-    /* ── 左侧面板 ── */
-    .sidebar {
-      width: 300px; min-width: 260px;
-      background: #13151f;
-      border-right: 1px solid #2a2d3e;
-      padding: 20px 16px;
-      overflow-y: auto;
-      display: flex; flex-direction: column; gap: 18px;
-    }
-    .sidebar h2 { font-size: .9rem; color: #aaa; text-transform: uppercase; letter-spacing:.05em; }
-    label { font-size: .82rem; color: #bbb; display: block; margin-bottom: 4px; }
-    input[type=number], input[type=text], textarea {
-      width: 100%; background: #1e2130; border: 1px solid #3a3d50;
-      border-radius: 6px; color: #e0e0e0; padding: 7px 10px; font-size: .85rem;
-      outline: none; transition: border-color .2s;
-    }
-    input:focus, textarea:focus { border-color: #7eb8f7; }
-    textarea { resize: vertical; font-family: monospace; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+.colorbar-wrap { display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+.colorbar { height:10px; border-radius:3px; }
+.colorbar-labels { display:flex; justify-content:space-between; font-size:.7rem; color:#666; }
 
-    button {
-      width: 100%; padding: 9px; border: none; border-radius: 7px;
-      background: #2d5a9e; color: #fff; font-size: .9rem; cursor: pointer;
-      transition: background .2s;
-    }
-    button:hover { background: #3a6fbf; }
-    button.secondary { background: #2a2d3e; color: #bbb; }
-    button.secondary:hover { background: #363950; }
-    button.danger  { background: #7d2020; }
-    button.danger:hover { background: #9e2a2a; }
+.corner-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:8px; margin-top:6px;
+}
+.corner-cell {
+  border-radius:6px; padding:8px 10px; font-size:.78rem; font-family:monospace;
+  text-align:center;
+}
+.corner-add { background:#1d4a30; border:1px solid #2e6e48; color:#7ef0a8; }
+.corner-sub { background:#4a1d1d; border:1px solid #6e2e2e; color:#f07e7e; }
 
-    .sep { border: none; border-top: 1px solid #2a2d3e; }
+.formula-box {
+  background:#181b27; border:1px solid #2a2d3e; border-radius:8px;
+  padding:14px 18px; font-family:monospace; font-size:.85rem; line-height:2;
+}
+.formula-box .add { color:#7ef0a8; }
+.formula-box .sub { color:#f07e7e; }
+.formula-box .res { color:#ffe066; font-size:1.05rem; font-weight:bold; }
+.formula-box .dim { color:#666; }
 
-    /* ── 右侧主区 ── */
-    .canvas-area {
-      flex: 1; overflow: auto;
-      padding: 24px 28px;
-      display: flex; flex-direction: column; gap: 28px;
-    }
+.result-list { display:flex; flex-direction:column; gap:5px; max-height:160px; overflow-y:auto; }
+.result-item {
+  background:#1e2130; border:1px solid #2a2d3e; border-radius:5px;
+  padding:5px 10px; font-size:.78rem; font-family:monospace;
+}
+.result-item.active { border-color:#7eb8f7; }
 
-    .grid-section { }
-    .grid-section h3 { font-size: .95rem; color: #7eb8f7; margin-bottom: 12px; }
+.legend { display:flex; flex-wrap:wrap; gap:8px; font-size:.75rem; }
+.ld { display:flex; align-items:center; gap:5px; }
+.ld-dot { width:12px; height:12px; border-radius:2px; flex-shrink:0; }
 
-    .grids-row { display: flex; gap: 32px; flex-wrap: wrap; }
-
-    .grid-wrap { }
-    .grid-wrap .caption { font-size: .8rem; color: #888; margin-bottom: 6px; }
-
-    table { border-collapse: collapse; }
-    td {
-      width: 52px; height: 52px;
-      text-align: center; vertical-align: middle;
-      font-size: .82rem; font-family: monospace;
-      border: 1px solid #2a2d3e;
-      transition: background .35s, color .35s;
-      cursor: default;
-      position: relative;
-    }
-    td .idx { font-size: .6rem; color: #555; display: block; }
-    td .val  { font-size: .88rem; }
-
-    /* colour classes */
-    td.orig-cell     { background: #1a2240; }
-    td.zero-row      { background: #101218; color: #3a3d50; }
-    td.highlighted   { background: #1d4a8a; color: #fff; }
-    td.query-range   { background: #1a3d2a; color: #a0e0b0; }
-    td.corner-pp     { background: #1d5c3a !important; color: #6eefb0 !important; }
-    td.corner-pm     { background: #5c1d1d !important; color: #ef9090 !important; }
-    td.corner-mp     { background: #5c1d1d !important; color: #ef9090 !important; }
-    td.corner-mm     { background: #1d5c3a !important; color: #6eefb0 !important; }
-    td.building      { background: #2a3060 !important; color: #90b8ff !important; }
-    td.just-built    { background: #7eb8f7 !important; color: #000 !important; }
-
-    /* formula box */
-    .formula-box {
-      background: #1a1d27; border: 1px solid #2a2d3e; border-radius: 10px;
-      padding: 16px 20px; font-family: monospace; font-size: .88rem; line-height: 1.8;
-    }
-    .formula-box .step { color: #888; }
-    .formula-box .result { color: #7effa0; font-size: 1.1rem; font-weight: bold; margin-top: 6px; }
-    .formula-box .add { color: #6eefb0; }
-    .formula-box .sub { color: #ef9090; }
-
-    /* legend */
-    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .78rem; }
-    .legend-item { display: flex; align-items: center; gap: 5px; }
-    .legend-dot { width: 14px; height: 14px; border-radius: 3px; }
-
-    /* animation step info */
-    .step-info {
-      background: #1a1d27; border: 1px solid #3a3d50; border-radius: 8px;
-      padding: 10px 14px; font-size: .83rem; color: #aad4ff;
-    }
-
-    /* query result list */
-    .result-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
-    .result-item {
-      background: #1e2130; border-radius: 6px; padding: 7px 12px;
-      font-size: .82rem; font-family: monospace; border: 1px solid #2a2d3e;
-    }
-    .result-item.active { border-color: #7eb8f7; }
-
-    #msg { font-size: .82rem; color: #f0a070; min-height: 1.2em; }
-  </style>
+#tooltip {
+  position:fixed; pointer-events:none; display:none;
+  background:#1a1d27; border:1px solid #3a3d50; border-radius:6px;
+  padding:5px 10px; font-size:.75rem; font-family:monospace; color:#e0e0e0;
+  z-index:999; white-space:nowrap;
+}
+</style>
 </head>
 <body>
 
 <header>
   <h1>二维前缀和 — Solution 3 可视化</h1>
-  <p>可交互地构建前缀和数组，并逐步演示区间查询的容斥计算过程。</p>
+  <p>支持最大 2000×2000，Canvas 热力图渲染</p>
 </header>
 
+<div id="tooltip"></div>
+
 <main>
-  <!-- ══════════ 左侧面板 ══════════ -->
-  <aside class="sidebar">
-    <div>
-      <h2>数组输入</h2>
-      <div class="row2" style="margin-bottom:8px">
-        <div><label>行数 n</label><input id="inp-n" type="number" min="1" max="12" value="4"></div>
-        <div><label>列数 m</label><input id="inp-m" type="number" min="1" max="12" value="5"></div>
-      </div>
-      <label>数组值（空格/换行分隔，共 n×m 个）</label>
-      <textarea id="inp-vals" rows="5">3 1 4 1 5
-9 2 6 5 3
-5 8 9 7 9
-3 2 3 8 4</textarea>
-      <div style="margin-top:8px; display:flex; gap:6px">
-        <button onclick="buildGrid()" style="flex:2">构建前缀和</button>
-        <button class="secondary" onclick="randomFill()" style="flex:1">随机</button>
-      </div>
+<aside class="sidebar">
+
+  <div>
+    <h2>数组构建</h2>
+    <div class="row2" style="margin-bottom:8px">
+      <div><label>行数 n</label><input id="inp-n" type="number" min="1" max="2000" value="8"></div>
+      <div><label>列数 m</label><input id="inp-m" type="number" min="1" max="2000" value="10"></div>
     </div>
-
-    <hr class="sep">
-
-    <div>
-      <h2>动画演示</h2>
-      <p style="font-size:.8rem;color:#888;margin-bottom:8px">逐格演示前缀和的构建过程</p>
-      <div style="display:flex;gap:6px">
-        <button onclick="startAnim()" id="btn-anim">▶ 开始动画</button>
-        <button class="secondary" onclick="stopAnim()" id="btn-stop">⏸ 暂停</button>
-      </div>
-      <div style="margin-top:8px">
-        <label>动画速度（ms/格）</label>
-        <input id="anim-speed" type="number" min="50" max="2000" value="400">
-      </div>
-      <div id="step-info" class="step-info" style="margin-top:8px;display:none"></div>
+    <div id="manual-input-wrap">
+      <label>数组值（空格/换行分隔，n×m 个）</label>
+      <textarea id="inp-vals" rows="5">3 1 4 1 5 9 2 6 5 3
+9 2 6 5 3 5 8 9 7 9
+5 8 9 7 9 3 2 3 8 4
+3 2 3 8 4 1 6 7 2 5
+7 4 1 9 2 8 3 5 6 4
+2 6 8 1 3 7 9 4 5 2
+4 3 7 5 6 2 1 8 3 9
+6 5 2 4 8 1 7 3 9 6</textarea>
     </div>
-
-    <hr class="sep">
-
-    <div>
-      <h2>区间查询</h2>
-      <div class="row4" style="margin-bottom:4px">
-        <div><label>x</label><input id="q-x" type="number" min="1" value="2"></div>
-        <div><label>y</label><input id="q-y" type="number" min="1" value="2"></div>
-        <div><label>a</label><input id="q-a" type="number" min="1" value="2"></div>
-        <div><label>b</label><input id="q-b" type="number" min="1" value="3"></div>
+    <div style="margin-top:8px;padding:10px;background:#1a1d27;border:1px solid #252836;border-radius:6px">
+      <label style="color:#aaa;margin-bottom:6px">随机生成（任意大小可用）</label>
+      <div class="row2" style="margin:6px 0">
+        <div><label>最小值</label><input id="rand-min" type="number" value="-9"></div>
+        <div><label>最大值</label><input id="rand-max" type="number" value="9"></div>
       </div>
-      <button onclick="runQuery()">查询</button>
-      <div id="msg" style="margin-top:6px"></div>
+      <button class="sec" onclick="buildGrid(true)">随机生成并构建</button>
     </div>
-
-    <hr class="sep">
-
-    <div>
-      <h2>查询历史</h2>
-      <div id="result-list" class="result-list"></div>
-      <button class="danger" style="margin-top:8px" onclick="clearHistory()">清空历史</button>
+    <div style="margin-top:8px">
+      <label>上传文本文件（每行 m 个整数）</label>
+      <input type="file" id="file-input" accept=".txt,.in"
+        style="background:#1e2130;border:1px solid #3a3d50;border-radius:5px;color:#aaa;padding:4px;font-size:.75rem;width:100%">
     </div>
+    <button onclick="buildGrid(false)" style="margin-top:8px">手动输入 / 文件构建</button>
+    <div id="msg" style="margin-top:5px"></div>
+    <div id="status" style="margin-top:2px"></div>
+  </div>
 
-    <hr class="sep">
+  <hr class="sep">
 
-    <div>
-      <h2>图例</h2>
-      <div class="legend">
-        <div class="legend-item"><div class="legend-dot" style="background:#1a2240;border:1px solid #3a3d50"></div>普通格</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#1a3d2a"></div>查询区间</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#1d5c3a"></div>+（加）角</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#5c1d1d"></div>−（减）角</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#7eb8f7"></div>正在构建</div>
+  <div>
+    <h2>区间查询</h2>
+    <div class="row4" style="margin-bottom:6px">
+      <div><label>x</label><input id="q-x" type="number" min="1" value="2"></div>
+      <div><label>y</label><input id="q-y" type="number" min="1" value="3"></div>
+      <div><label>a</label><input id="q-a" type="number" min="1" value="3"></div>
+      <div><label>b</label><input id="q-b" type="number" min="1" value="4"></div>
+    </div>
+    <button onclick="runQuery()">查询</button>
+  </div>
+
+  <hr class="sep">
+
+  <div>
+    <h2>查询历史</h2>
+    <div id="result-list" class="result-list"></div>
+    <button class="danger" style="margin-top:6px" onclick="clearHistory()">清空历史</button>
+  </div>
+
+  <hr class="sep">
+
+  <div>
+    <h2>图例</h2>
+    <div class="legend">
+      <div class="ld"><div class="ld-dot" style="background:#1d4a30"></div>查询区间</div>
+      <div class="ld"><div class="ld-dot" style="background:#2a6e48"></div>+ 角点</div>
+      <div class="ld"><div class="ld-dot" style="background:#6e2a2a"></div>− 角点</div>
+    </div>
+    <p style="font-size:.73rem;color:#555;margin-top:8px">鼠标悬停 Canvas 可查看格子值</p>
+  </div>
+
+</aside>
+
+<section class="canvas-area">
+
+  <div class="panel-row">
+    <div class="panel">
+      <div class="panel-title">原始数组 v(i, j)</div>
+      <div class="canvas-wrap">
+        <canvas id="cv-orig" width="540" height="540"></canvas>
       </div>
-    </div>
-  </aside>
-
-  <!-- ══════════ 右侧主区 ══════════ -->
-  <section class="canvas-area">
-
-    <div class="grid-section">
-      <h3>原始数组 v(i, j)</h3>
-      <div class="grids-row">
-        <div class="grid-wrap">
-          <div id="orig-grid"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-section">
-      <h3>前缀和数组 sum[i][j]（含第 0 行/列边界）</h3>
-      <div class="grids-row">
-        <div class="grid-wrap">
-          <div id="sum-grid"></div>
-        </div>
+      <div class="colorbar-wrap">
+        <canvas id="cb-orig" class="colorbar" width="540" height="10"></canvas>
+        <div class="colorbar-labels"><span id="cb-orig-min"></span><span id="cb-orig-mid"></span><span id="cb-orig-max"></span></div>
       </div>
     </div>
 
-    <div class="grid-section" id="formula-section" style="display:none">
-      <h3>查询计算过程</h3>
-      <div id="formula-box" class="formula-box"></div>
+    <div class="panel">
+      <div class="panel-title">前缀和数组 sum[i][j]（含第 0 行/列）</div>
+      <div class="canvas-wrap">
+        <canvas id="cv-sum" width="540" height="540"></canvas>
+      </div>
+      <div class="colorbar-wrap">
+        <canvas id="cb-sum" class="colorbar" width="540" height="10"></canvas>
+        <div class="colorbar-labels"><span id="cb-sum-min"></span><span id="cb-sum-mid"></span><span id="cb-sum-max"></span></div>
+      </div>
     </div>
 
-  </section>
+    <div class="panel" id="corner-panel" style="display:none">
+      <div class="panel-title">容斥四角点（sum 数组）</div>
+      <div id="corner-grid" class="corner-grid" style="width:200px"></div>
+    </div>
+  </div>
+
+  <div id="formula-section" style="display:none">
+    <div class="panel-title">查询计算过程</div>
+    <div id="formula-box" class="formula-box"></div>
+  </div>
+
+</section>
 </main>
 
 <script>
-// ─────────────────────────────────────────
-//  全局状态
-// ─────────────────────────────────────────
 let N = 0, M = 0;
-let v   = [];   // v[i][j] 1-indexed
-let sum = [];   // sum[i][j] 1-indexed, with row/col 0
-
-let animTimer = null;
-let animI = 1, animJ = 1;
-
+let v   = null;
+let sum = null;
 let queryHistory = [];
+let lastQuery = null;
+const CV_SIZE = 540;
 
-// ─────────────────────────────────────────
-//  工具函数
-// ─────────────────────────────────────────
-function getCell(tableId, i, j) {
-  const tbl = document.getElementById(tableId);
-  if (!tbl) return null;
-  return tbl.querySelector(`td[data-i="${i}"][data-j="${j}"]`);
+document.getElementById('inp-n').addEventListener('input', toggleInputMode);
+document.getElementById('inp-m').addEventListener('input', toggleInputMode);
+function toggleInputMode() {
+  const n = parseInt(document.getElementById('inp-n').value) || 0;
+  const m = parseInt(document.getElementById('inp-m').value) || 0;
+  const large = n * m > 400;
+  document.getElementById('manual-input-wrap').style.display = large ? 'none' : '';
 }
 
-function setVal(tableId, i, j, val) {
-  const td = getCell(tableId, i, j);
-  if (td) td.querySelector('.val').textContent = val;
-}
+document.getElementById('file-input').addEventListener('change', function() {
+  const f = this.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => { window._fileData = e.target.result; };
+  reader.readAsText(f);
+});
 
-function highlightCell(tableId, i, j, cls) {
-  const td = getCell(tableId, i, j);
-  if (td) td.classList.add(cls);
-}
-
-function clearHighlights(tableId, ...classes) {
-  const tbl = document.getElementById(tableId);
-  if (!tbl) return;
-  classes.forEach(cls => {
-    tbl.querySelectorAll('.' + cls).forEach(td => td.classList.remove(cls));
-  });
-}
-
-// ─────────────────────────────────────────
-//  随机填充
-// ─────────────────────────────────────────
-function randomFill() {
-  const n = parseInt(document.getElementById('inp-n').value) || 4;
-  const m = parseInt(document.getElementById('inp-m').value) || 4;
-  const vals = [];
-  for (let i = 0; i < n * m; i++) vals.push(Math.floor(Math.random() * 19) - 3);
-  document.getElementById('inp-vals').value =
-    Array.from({length: n}, (_, r) => vals.slice(r*m, r*m+m).join(' ')).join('\n');
-}
-
-// ─────────────────────────────────────────
-//  构建网格 DOM
-// ─────────────────────────────────────────
-function makeTable(id, rows, cols, labelFn, valFn, zeroRow, zeroCol) {
-  const container = document.getElementById(id);
-  container.innerHTML = '';
-  const tbl = document.createElement('table');
-  tbl.id = id + '-tbl';
-  for (let i = 0; i <= rows; i++) {
-    const tr = document.createElement('tr');
-    for (let j = 0; j <= cols; j++) {
-      const td = document.createElement('td');
-      td.dataset.i = i; td.dataset.j = j;
-      const idxSpan = document.createElement('span');
-      idxSpan.className = 'idx';
-      idxSpan.textContent = `[${i},${j}]`;
-      const valSpan = document.createElement('span');
-      valSpan.className = 'val';
-      valSpan.textContent = (i === 0 || j === 0) ? '0' : (valFn ? valFn(i,j) : '');
-      td.appendChild(idxSpan);
-      td.appendChild(valSpan);
-      if (i === 0 || j === 0) td.classList.add('zero-row');
-      else td.classList.add('orig-cell');
-      tr.appendChild(td);
-    }
-    tbl.appendChild(tr);
-  }
-  container.appendChild(tbl);
-}
-
-// ─────────────────────────────────────────
-//  构建前缀和（solution_3 算法）
-// ─────────────────────────────────────────
-function buildGrid() {
-  stopAnim();
-
+function buildGrid(useRandom) {
   N = parseInt(document.getElementById('inp-n').value);
   M = parseInt(document.getElementById('inp-m').value);
-  if (isNaN(N) || isNaN(M) || N < 1 || M < 1 || N > 12 || M > 12) {
-    document.getElementById('msg').textContent = '行列数范围 1~12';
-    return;
+  const msgEl    = document.getElementById('msg');
+  const statusEl = document.getElementById('status');
+  msgEl.textContent = '';
+  statusEl.textContent = '';
+
+  if (isNaN(N) || isNaN(M) || N < 1 || M < 1 || N > 2000 || M > 2000) {
+    msgEl.textContent = '行列数范围 1~2000'; return;
   }
 
-  const raw = document.getElementById('inp-vals').value
-    .trim().split(/\s+/).map(Number);
-  if (raw.length < N * M) {
-    document.getElementById('msg').textContent = `需要 ${N}×${M}=${N*M} 个数，当前只有 ${raw.length} 个`;
+  v   = new Float64Array((N+1) * (M+1));
+  sum = new BigInt64Array((N+1) * (M+1));
+
+  const large = N * M > 400;
+  if (useRandom) {
+    // 随机生成（任意大小可用）
+    const lo = parseInt(document.getElementById('rand-min').value);
+    const hi = parseInt(document.getElementById('rand-max').value);
+    if (isNaN(lo) || isNaN(hi) || lo > hi) { msgEl.textContent = '请检查随机范围（最小值 ≤ 最大值）'; return; }
+    const range = hi - lo + 1;
+    for (let i = 1; i <= N; i++)
+      for (let j = 1; j <= M; j++)
+        v[i*(M+1)+j] = Math.floor(Math.random() * range) + lo;
+  } else if (window._fileData) {
+    // 文件上传
+    const nums = window._fileData.trim().split(/\s+/);
+    if (nums.length < N * M) { msgEl.textContent = `文件数字不足（需 ${N*M} 个）`; return; }
+    for (let i = 1; i <= N; i++)
+      for (let j = 1; j <= M; j++)
+        v[i*(M+1)+j] = Number(nums[(i-1)*M + (j-1)]);
+  } else if (!large) {
+    // 手动文本框（仅小矩阵）
+    const raw = document.getElementById('inp-vals').value.trim().split(/\s+/).map(Number);
+    if (raw.length < N * M) { msgEl.textContent = `需要 ${N*M} 个数，当前 ${raw.length} 个`; return; }
+    for (let i = 1; i <= N; i++)
+      for (let j = 1; j <= M; j++)
+        v[i*(M+1)+j] = raw[(i-1)*M + (j-1)];
+  } else {
+    msgEl.textContent = '矩阵较大，请使用「随机生成」或上传文件';
     return;
   }
-  document.getElementById('msg').textContent = '';
-
-  // 初始化
-  v   = Array.from({length: N+1}, () => new Array(M+1).fill(0));
-  sum = Array.from({length: N+1}, () => new Array(M+1).fill(0n));
-
-  let idx = 0;
-  for (let i = 1; i <= N; i++)
-    for (let j = 1; j <= M; j++)
-      v[i][j] = raw[idx++];
 
   // solution_3: 二维前缀和构建
-  for (let i = 1; i <= N; i++)
-    for (let j = 1; j <= M; j++)
-      sum[i][j] = BigInt(v[i][j]) + sum[i-1][j] + sum[i][j-1] - sum[i-1][j-1];
+  const t0 = performance.now();
+  for (let i = 1; i <= N; i++) {
+    for (let j = 1; j <= M; j++) {
+      const val = BigInt(Math.round(v[i*(M+1)+j]));
+      sum[i*(M+1)+j] =
+        val
+        + sum[(i-1)*(M+1)+j]
+        + sum[i*(M+1)+(j-1)]
+        - sum[(i-1)*(M+1)+(j-1)];
+    }
+  }
+  const t1 = performance.now();
+  statusEl.textContent = `构建完成，耗时 ${(t1-t0).toFixed(1)} ms`;
 
-  // 渲染原始数组
-  makeTable('orig-grid', N, M, null, (i,j) => v[i][j]);
-
-  // 渲染前缀和数组（先全显示）
-  makeTable('sum-grid', N, M, null, (i,j) => String(sum[i][j]));
-
+  lastQuery = null;
   document.getElementById('formula-section').style.display = 'none';
-  document.getElementById('step-info').style.display = 'none';
+  document.getElementById('corner-panel').style.display = 'none';
+
+  drawCanvas('cv-orig', false);
+  drawCanvas('cv-sum',  true);
+  attachHover('cv-orig', false);
+  attachHover('cv-sum',  true);
 }
 
-// ─────────────────────────────────────────
-//  动画：逐格构建前缀和
-// ─────────────────────────────────────────
-function startAnim() {
-  if (!N) { buildGrid(); }
-  stopAnim();
+function valueToColor(t) {
+  let r,g,b;
+  if (t < 0.5) {
+    const s = t * 2;
+    r = Math.round(30  + s * 190);
+    g = Math.round(100 + s * 120);
+    b = Math.round(200 + s *  20);
+  } else {
+    const s = (t - 0.5) * 2;
+    r = 220;
+    g = Math.round(220 - s * 160);
+    b = Math.round(220 - s * 160);
+  }
+  return [r,g,b];
+}
 
-  // 重置前缀和显示（只显示 0 边界，主体清空）
-  makeTable('sum-grid', N, M, null, (i,j) => '?');
-  // 同时重置 v 到全 0（动画时再填入）
-  // 重新渲染原始数组
-  makeTable('orig-grid', N, M, null, (i,j) => v[i][j]);
+function drawCanvas(canvasId, isSum) {
+  const cv = document.getElementById(canvasId);
+  const ctx = cv.getContext('2d');
+  const rows = isSum ? N+1 : N;
+  const cols = isSum ? M+1 : M;
 
-  animI = 1; animJ = 1;
-  const speed = parseInt(document.getElementById('anim-speed').value) || 400;
-  const stepInfoEl = document.getElementById('step-info');
-  stepInfoEl.style.display = 'block';
+  let minV = Infinity, maxV = -Infinity;
+  if (isSum) {
+    for (let i = 0; i <= N; i++)
+      for (let j = 0; j <= M; j++) {
+        const val = Number(sum[i*(M+1)+j]);
+        if (val < minV) minV = val;
+        if (val > maxV) maxV = val;
+      }
+  } else {
+    for (let i = 1; i <= N; i++)
+      for (let j = 1; j <= M; j++) {
+        const val = v[i*(M+1)+j];
+        if (val < minV) minV = val;
+        if (val > maxV) maxV = val;
+      }
+  }
+  const range = maxV - minV || 1;
 
-  function step() {
-    if (animI > N) {
-      stepInfoEl.textContent = '✅ 前缀和构建完成！';
-      return;
+  const cellW = CV_SIZE / cols;
+  const cellH = CV_SIZE / rows;
+  const imgData = ctx.createImageData(CV_SIZE, CV_SIZE);
+  const data = imgData.data;
+
+  for (let pi = 0; pi < CV_SIZE; pi++) {
+    for (let pj = 0; pj < CV_SIZE; pj++) {
+      const ci = Math.floor(pi / cellH);
+      const cj = Math.floor(pj / cellW);
+      let cellVal;
+      if (isSum) {
+        cellVal = Number(sum[ci*(M+1)+cj]);
+      } else {
+        cellVal = v[(ci+1)*(M+1)+(cj+1)];
+      }
+      const t = (cellVal - minV) / range;
+      const [r,g,b] = valueToColor(t);
+      const idx = (pi * CV_SIZE + pj) * 4;
+      data[idx] = r; data[idx+1] = g; data[idx+2] = b; data[idx+3] = 255;
     }
+  }
+  ctx.putImageData(imgData, 0, 0);
 
-    clearHighlights('sum-grid-tbl', 'just-built', 'building', 'highlighted');
-    clearHighlights('orig-grid-tbl', 'building');
-
-    const i = animI, j = animJ;
-
-    // 高亮依赖的四个格
-    highlightCell('sum-grid-tbl', i-1, j  , 'highlighted');
-    highlightCell('sum-grid-tbl', i  , j-1, 'highlighted');
-    highlightCell('sum-grid-tbl', i-1, j-1, 'highlighted');
-    highlightCell('orig-grid-tbl', i  , j  , 'building');
-
-    const val = sum[i][j];
-    setVal('sum-grid', i, j, String(val));
-    highlightCell('sum-grid-tbl', i, j, 'just-built');
-
-    stepInfoEl.innerHTML =
-      `正在计算 sum[${i}][${j}]<br>` +
-      `= v[${i}][${j}](${v[i][j]}) + sum[${i-1}][${j}](${sum[i-1][j]}) + sum[${i}][${j-1}](${sum[i][j-1]}) − sum[${i-1}][${j-1}](${sum[i-1][j-1]})<br>` +
-      `= <b>${val}</b>`;
-
-    // 推进
-    animJ++;
-    if (animJ > M) { animJ = 1; animI++; }
-
-    animTimer = setTimeout(step, speed);
+  const cellPx = Math.min(cellW, cellH);
+  if (cellPx >= 10) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= rows; i++) {
+      ctx.beginPath(); ctx.moveTo(0, i*cellH); ctx.lineTo(CV_SIZE, i*cellH); ctx.stroke();
+    }
+    for (let j = 0; j <= cols; j++) {
+      ctx.beginPath(); ctx.moveTo(j*cellW, 0); ctx.lineTo(j*cellW, CV_SIZE); ctx.stroke();
+    }
+  }
+  if (cellPx >= 28) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `${Math.min(11, cellPx*0.35)}px monospace`;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const val = isSum ? Number(sum[i*(M+1)+j]) : v[(i+1)*(M+1)+(j+1)];
+        const t = (val - minV) / range;
+        ctx.fillStyle = t > 0.4 && t < 0.7 ? '#111' : (t < 0.5 ? '#eee' : '#111');
+        ctx.fillText(String(val), (j+0.5)*cellW, (i+0.5)*cellH);
+      }
+    }
   }
 
-  step();
+  const pfx = isSum ? 'cb-sum' : 'cb-orig';
+  const cbCanvas = document.getElementById(pfx);
+  const cbCtx = cbCanvas.getContext('2d');
+  const grad = cbCtx.createLinearGradient(0,0,540,0);
+  for (let t = 0; t <= 1; t += 0.05) {
+    const [r,g,b] = valueToColor(t);
+    grad.addColorStop(t, `rgb(${r},${g},${b})`);
+  }
+  cbCtx.fillStyle = grad;
+  cbCtx.fillRect(0, 0, 540, 10);
+  document.getElementById(pfx+'-min').textContent = minV.toFixed(0);
+  document.getElementById(pfx+'-mid').textContent = ((minV+maxV)/2).toFixed(0);
+  document.getElementById(pfx+'-max').textContent = maxV.toFixed(0);
+
+  if (lastQuery) overlayQuery();
 }
 
-function stopAnim() {
-  if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+function overlayQuery() {
+  if (!lastQuery || !N) return;
+  const {x, y, ex, ey} = lastQuery;
+
+  const cvO = document.getElementById('cv-orig');
+  const ctxO = cvO.getContext('2d');
+  const cw = CV_SIZE / M, ch = CV_SIZE / N;
+  ctxO.fillStyle = 'rgba(40,160,80,0.30)';
+  ctxO.fillRect((y-1)*cw, (x-1)*ch, (ey-y+1)*cw, (ex-x+1)*ch);
+  ctxO.strokeStyle = '#4eff90';
+  ctxO.lineWidth = 2;
+  ctxO.strokeRect((y-1)*cw, (x-1)*ch, (ey-y+1)*cw, (ex-x+1)*ch);
+
+  const cvS = document.getElementById('cv-sum');
+  const ctxS = cvS.getContext('2d');
+  const sw = CV_SIZE / (M+1), sh = CV_SIZE / (N+1);
+  function markCorner(r, c, add) {
+    ctxS.fillStyle = add ? 'rgba(40,200,100,0.55)' : 'rgba(200,50,50,0.55)';
+    ctxS.fillRect(c*sw, r*sh, sw, sh);
+    ctxS.strokeStyle = add ? '#7efcb0' : '#fc7e7e';
+    ctxS.lineWidth = 2;
+    ctxS.strokeRect(c*sw+1, r*sh+1, sw-2, sh-2);
+    ctxS.fillStyle = '#fff';
+    ctxS.font = `bold ${Math.min(16, sw*0.5)}px sans-serif`;
+    ctxS.textAlign = 'center'; ctxS.textBaseline = 'middle';
+    ctxS.fillText(add ? '+' : '−', (c+0.5)*sw, (r+0.5)*sh);
+  }
+  markCorner(ex,   ey,   true);
+  markCorner(x-1,  ey,   false);
+  markCorner(ex,   y-1,  false);
+  markCorner(x-1,  y-1,  true);
 }
 
-// ─────────────────────────────────────────
-//  区间查询（solution_3 算法）
-// ─────────────────────────────────────────
+function attachHover(canvasId, isSum) {
+  const cv = document.getElementById(canvasId);
+  const tip = document.getElementById('tooltip');
+  cv.onmousemove = function(e) {
+    if (!N) return;
+    const rect = cv.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const rows = isSum ? N+1 : N;
+    const cols = isSum ? M+1 : M;
+    const ci = Math.floor(py / (CV_SIZE / rows));
+    const cj = Math.floor(px / (CV_SIZE / cols));
+    const ii = isSum ? ci : ci+1;
+    const jj = isSum ? cj : cj+1;
+    if (ii < 0 || jj < 0 || ii > N || jj > M) { tip.style.display='none'; return; }
+    const val = isSum ? Number(sum[ii*(M+1)+jj]) : v[ii*(M+1)+jj];
+    const label = isSum ? `sum[${ii}][${jj}]` : `v[${ii}][${jj}]`;
+    tip.textContent = `${label} = ${val}`;
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX+14)+'px';
+    tip.style.top  = (e.clientY-10)+'px';
+  };
+  cv.onmouseleave = () => { tip.style.display='none'; };
+}
+
 function runQuery() {
   if (!N) { document.getElementById('msg').textContent = '请先构建数组'; return; }
-
+  document.getElementById('msg').textContent = '';
   const x = parseInt(document.getElementById('q-x').value);
   const y = parseInt(document.getElementById('q-y').value);
   const a = parseInt(document.getElementById('q-a').value);
   const b = parseInt(document.getElementById('q-b').value);
-
-  if ([x,y,a,b].some(isNaN) || a < 1 || b < 1) {
+  if ([x,y,a,b].some(z => isNaN(z) || z < 1)) {
     document.getElementById('msg').textContent = '参数无效'; return;
   }
   const ex = x + a - 1;
   const ey = y + b - 1;
-  if (x < 1 || y < 1 || ex > N || ey > M) {
-    document.getElementById('msg').textContent = `超出数组范围（n=${N}, m=${M}）` ; return;
+  if (ex > N || ey > M) {
+    document.getElementById('msg').textContent = `超出范围（n=${N}, m=${M}）`; return;
   }
-  document.getElementById('msg').textContent = '';
 
   // solution_3 查询公式
-  const res = sum[ex][ey] - sum[x-1][ey] - sum[ex][y-1] + sum[x-1][y-1];
+  const s_ex_ey   = sum[ex*(M+1)+ey];
+  const s_xm1_ey  = sum[(x-1)*(M+1)+ey];
+  const s_ex_ym1  = sum[ex*(M+1)+(y-1)];
+  const s_xm1_ym1 = sum[(x-1)*(M+1)+(y-1)];
+  const res = s_ex_ey - s_xm1_ey - s_ex_ym1 + s_xm1_ym1;
 
-  // 清除所有旧高亮
-  clearHighlights('orig-grid-tbl', 'query-range', 'corner-pp','corner-pm','corner-mp','corner-mm','highlighted','building','just-built');
-  clearHighlights('sum-grid-tbl',  'query-range', 'corner-pp','corner-pm','corner-mp','corner-mm','highlighted','building','just-built');
+  lastQuery = {x, y, a, b, ex, ey};
+  drawCanvas('cv-orig', false);
+  drawCanvas('cv-sum',  true);
 
-  // 高亮原始数组中的查询区间
-  for (let i = x; i <= ex; i++)
-    for (let j = y; j <= ey; j++)
-      highlightCell('orig-grid-tbl', i, j, 'query-range');
-
-  // 高亮前缀和数组中的四个角（容斥）
-  // sum[ex][ey]   +
-  getCell('sum-grid', ex, ey)?.classList.add('corner-pp');
-  // sum[x-1][ey]  -
-  getCell('sum-grid', x-1, ey)?.classList.add('corner-pm');
-  // sum[ex][y-1]  -
-  getCell('sum-grid', ex, y-1)?.classList.add('corner-mp');
-  // sum[x-1][y-1] +
-  getCell('sum-grid', x-1, y-1)?.classList.add('corner-mm');
-
-  // 公式展示
-  const fEl = document.getElementById('formula-box');
-  fEl.innerHTML = `
-    <div class="step">查询参数：x=${x}, y=${y}, a=${a}, b=${b}</div>
-    <div class="step">⟹ ex = x+a−1 = ${ex}, ey = y+b−1 = ${ey}</div>
-    <br>
+  document.getElementById('formula-box').innerHTML = `
+    <div class="dim">参数：x=${x}, y=${y}, a=${a}, b=${b} &nbsp;⟹&nbsp; ex=${ex}, ey=${ey}</div>
     <div>
-      结果 = 
-      <span class="add">sum[${ex}][${ey}] = ${sum[ex][ey]}</span>
+      结果 =
+      <span class="add">sum[${ex}][${ey}]&nbsp;(${s_ex_ey})</span>
       &nbsp;−&nbsp;
-      <span class="sub">sum[${x-1}][${ey}] = ${sum[x-1][ey]}</span>
+      <span class="sub">sum[${x-1}][${ey}]&nbsp;(${s_xm1_ey})</span>
       &nbsp;−&nbsp;
-      <span class="sub">sum[${ex}][${y-1}] = ${sum[ex][y-1]}</span>
+      <span class="sub">sum[${ex}][${y-1}]&nbsp;(${s_ex_ym1})</span>
       &nbsp;+&nbsp;
-      <span class="add">sum[${x-1}][${y-1}] = ${sum[x-1][y-1]}</span>
+      <span class="add">sum[${x-1}][${y-1}]&nbsp;(${s_xm1_ym1})</span>
     </div>
-    <div class="result">= ${res}</div>
+    <div class="res">= ${res}</div>
   `;
   document.getElementById('formula-section').style.display = 'block';
 
-  // 历史记录
-  const entry = { x, y, a, b, ex, ey, res };
-  queryHistory.unshift(entry);
+  document.getElementById('corner-grid').innerHTML = `
+    <div class="corner-cell corner-add"><div>sum[${ex}][${ey}]</div><div style="font-size:1rem;margin-top:2px">+${s_ex_ey}</div></div>
+    <div class="corner-cell corner-sub"><div>sum[${x-1}][${ey}]</div><div style="font-size:1rem;margin-top:2px">−${s_xm1_ey}</div></div>
+    <div class="corner-cell corner-sub"><div>sum[${ex}][${y-1}]</div><div style="font-size:1rem;margin-top:2px">−${s_ex_ym1}</div></div>
+    <div class="corner-cell corner-add"><div>sum[${x-1}][${y-1}]</div><div style="font-size:1rem;margin-top:2px">+${s_xm1_ym1}</div></div>
+  `;
+  document.getElementById('corner-panel').style.display = 'block';
+
+  queryHistory.unshift({x,y,a,b,ex,ey,res});
   renderHistory();
 }
 
-// ─────────────────────────────────────────
-//  历史记录
-// ─────────────────────────────────────────
 function renderHistory() {
   const el = document.getElementById('result-list');
-  el.innerHTML = queryHistory.slice(0, 30).map((q, idx) =>
-    `<div class="result-item ${idx===0?'active':''}">
-      #${queryHistory.length - idx}&nbsp; x=${q.x} y=${q.y} a=${q.a} b=${q.b}
-      &nbsp;→&nbsp; <b>${q.res}</b>
+  el.innerHTML = queryHistory.slice(0, 50).map((q, i) =>
+    `<div class="result-item ${i===0?'active':''}">
+      #${queryHistory.length-i}&nbsp; (${q.x},${q.y}) ${q.a}×${q.b} → <b>${q.res}</b>
     </div>`
   ).join('');
 }
@@ -497,15 +545,13 @@ function renderHistory() {
 function clearHistory() {
   queryHistory = [];
   document.getElementById('result-list').innerHTML = '';
-  clearHighlights('orig-grid-tbl', 'query-range','corner-pp','corner-pm','corner-mp','corner-mm');
-  clearHighlights('sum-grid-tbl',  'query-range','corner-pp','corner-pm','corner-mp','corner-mm');
   document.getElementById('formula-section').style.display = 'none';
+  document.getElementById('corner-panel').style.display = 'none';
+  lastQuery = null;
+  if (N) { drawCanvas('cv-orig', false); drawCanvas('cv-sum', true); }
 }
 
-// ─────────────────────────────────────────
-//  初始化
-// ─────────────────────────────────────────
-buildGrid();
+buildGrid(false);
 </script>
 </body>
 </html>
